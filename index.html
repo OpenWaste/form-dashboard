@@ -1,0 +1,66 @@
+<html>
+<head></head>
+<body>
+
+<!-- Add an ID here so JS can find it -->
+<iframe
+  id="sheetFrame"
+  src="https://docs.google.com/spreadsheets/d/e/2PACX-1vTUaeSJ64x04o_OZ2BTj2JoWDjpnMD8bGsAIIBWnglFACbcB-Uw1eMQ_XxHfj0zybVhZX6mWVd6rXlQ/pubhtml?gid=1557469579&range=ThisYearCells&widget=false&headers=false&chrome=false"
+  width="100%"
+  height="150"
+  title="iFrame embed">
+</iframe>
+
+<iframe
+  src="https://docs.google.com/forms/d/e/1FAIpQLSfdu2D6p8MYXhWk1RqtADOJmpUeazVD3TiplnIBgKoxzRGYZw/viewform?embedded=true"
+  width="640"
+  height="663"
+  frameborder="0"
+  marginheight="0"
+  marginwidth="0">
+  Loading…
+</iframe>
+
+<script>
+  // Initialize lastRowCount
+  window.lastRowCount = null;
+
+  async function checkUpdates() {
+    try {
+      const res = await fetch("https://docs.google.com/spreadsheets/d/e/2PACX-1vTUaeSJ64x04o_OZ2BTj2JoWDjpnMD8bGsAIIBWnglFACbcB-Uw1eMQ_XxHfj0zybVhZX6mWVd6rXlQ/pub?gid=398582785&single=true&output=csv");
+      if (!res.ok) {
+        console.error("Fetch error:", res.status, res.statusText);
+        return;
+      }
+
+      const text = await res.text();
+      const rows = text.split("\n").filter(r => r.trim() !== "").length;
+
+      // First run: just store baseline
+      if (window.lastRowCount === null) {
+        window.lastRowCount = rows;
+        return;
+      }
+
+      if (rows !== window.lastRowCount) {
+        const iframe = document.getElementById("sheetFrame");
+        if (iframe) {
+          // Force a real reload by changing the URL (cache-busting param)
+          const url = new URL(iframe.src);
+          url.searchParams.set("_ts", Date.now());  // dummy param
+          iframe.src = url.toString();
+          console.log("Sheet iframe reloaded. Old rows:", window.lastRowCount, "New rows:", rows);
+        }
+        window.lastRowCount = rows;
+      }
+    } catch (e) {
+      console.error("Error checking updates:", e);
+    }
+  }
+
+  // Poll every 5 seconds
+  setInterval(checkUpdates, 2000);
+</script>
+
+</body>
+</html>
